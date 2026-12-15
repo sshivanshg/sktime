@@ -166,10 +166,12 @@ class BoxCoxBiasAdjustedForecaster(BaseForecaster):
         columns = pred_int_transformed.columns
         variance = self.forecaster_.predict_var(fh, X).squeeze()
 
-        result = pd.DataFrame(0, index=pred_int_transformed.index, columns=columns)
+        result = pd.DataFrame(
+            0.0, index=pred_int_transformed.index, columns=columns
+        )
 
-        coverage_idx = 0
-        var_type_idx = 1
+        coverage_idx = 1
+        var_type_idx = 2
         coverage_levels = columns.levels[coverage_idx].unique()
 
         for coverage_level in coverage_levels:
@@ -218,7 +220,16 @@ class BoxCoxBiasAdjustedForecaster(BaseForecaster):
         adjustment = 1 + (variance_values * (1 - lmbda)) / denominator
         adjusted_values = inv_boxcox(y_values, lmbda) * adjustment
 
-        result = pd.Series(adjusted_values.ravel(), index=y.index, name=y.name)
+        if isinstance(y, pd.DataFrame):
+            result = pd.DataFrame(
+                adjusted_values.reshape(y.shape),
+                index=y.index,
+                columns=y.columns,
+            )
+        else:
+            result = pd.Series(
+                adjusted_values.ravel(), index=y.index, name=y.name
+            )
         return result
 
     @classmethod
